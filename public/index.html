@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Johannesburg Infrastructure | Maintenance Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:ital,wght@0,300;0,400;0,500;0,700;0,900;1,400&display=swap');
+
+:root{
+  --g:#00ED64; --b:#0077C8; --o:#FFA500; --r:#E74C3C; --p:#a855f7;
+  --bg:#06090f; --bg2:#0d1421; --bg3:#1a2235; --border:#1e2d42;
+  --text:#e2e8f0; --muted:#64748b;
+  --mono:'Space Mono',monospace; --body:'DM Sans',sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--body);background:var(--bg);color:var(--text);min-height:100vh}
+::-webkit-scrollbar{width:4px;height:4px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+
+/* ── NAV ── */
+nav{
+  position:sticky;top:0;z-index:100;
+  background:rgba(6,9,15,.95);backdrop-filter:blur(16px);
+  border-bottom:2px solid var(--g);padding:0 32px;
+}
+.nav-inner{max-width:1400px;margin:0 auto;height:62px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.nav-logo{background:var(--g);color:#000;font-family:var(--mono);font-weight:700;font-size:16px;width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.nav-title h1{font-size:15px;font-weight:700;color:#fff}
+.nav-title p{font-size:9px;color:var(--g);letter-spacing:2px;font-family:var(--mono)}
+.nav-status{margin-left:auto;display:flex;align-items:center;gap:8px}
+.status-dot{width:8px;height:8px;border-radius:50%;background:var(--g);animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.status-text{font-size:11px;color:var(--g);font-family:var(--mono);font-weight:700}
+.nav-tabs{display:flex;gap:6px}
+.nav-tab{padding:6px 14px;border-radius:8px;border:none;cursor:pointer;font-family:var(--body);font-weight:700;font-size:12px;background:var(--bg3);color:var(--muted);transition:all .2s}
+.nav-tab.active,.nav-tab:hover{background:var(--g);color:#000}
+
+/* ── PAGE WRAPPER ── */
+#app{max-width:1400px;margin:0 auto;padding:28px 32px}
+.page{display:none}.page.active{display:block;animation:fadeUp .3s ease}
+@keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+
+/* ── HERO BANNER ── */
+.hero{
+  background:linear-gradient(135deg,#001d3d 0%,#022b14 60%,#06090f 100%);
+  border:2px solid var(--g);border-radius:20px;padding:36px 40px;
+  margin-bottom:28px;position:relative;overflow:hidden;
+}
+.hero::before{
+  content:'';position:absolute;top:-40px;right:-40px;
+  width:300px;height:300px;border-radius:50%;
+  background:radial-gradient(circle,rgba(0,237,100,.12),transparent 70%);
+  pointer-events:none;
+}
+.hero h2{font-size:32px;font-weight:900;color:#fff;margin-bottom:8px;line-height:1.2}
+.hero h2 span{color:var(--g)}
+.hero p{font-size:15px;color:#94a3b8;line-height:1.7;max-width:600px;margin-bottom:20px}
+.hero-badge{display:inline-flex;align-items:center;gap:8px;background:rgba(0,237,100,.1);border:1px solid rgba(0,237,100,.3);border-radius:99px;padding:6px 16px;font-family:var(--mono);font-size:11px;color:var(--g);font-weight:700}
+
+/* ── STAT CARDS ── */
+.stats-row{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin-bottom:28px}
+.stat-card{
+  border-radius:16px;padding:18px 20px;
+  border:1.5px solid transparent;cursor:pointer;transition:all .25s;
+}
+.stat-card:hover{transform:translateY(-3px);box-shadow:0 12px 40px rgba(0,0,0,.4)}
+
+/* ── SECTION TITLE ── */
+.section-title{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+.section-title h3{font-size:18px;font-weight:800;color:#fff}
+.section-title .st-line{flex:1;height:1px;background:var(--border)}
+.section-title .st-badge{font-family:var(--mono);font-size:10px;color:var(--g);font-weight:700;background:rgba(0,237,100,.1);border:1px solid rgba(0,237,100,.2);border-radius:99px;padding:3px 12px}
+
+/* ── ISSUE CARDS (like the video shop cards) ── */
+.issues-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-bottom:32px}
+.issue-card{
+  background:var(--bg2);border:1.5px solid var(--border);
+  border-radius:16px;overflow:hidden;
+  transition:all .25s;cursor:pointer;
+}
+.issue-card:hover{transform:translateY(-5px);border-color:var(--g);box-shadow:0 16px 48px rgba(0,237,100,.1)}
+.issue-img-wrap{position:relative;height:200px;overflow:hidden;background:#020c14}
+.issue-img-wrap img{width:100%;height:100%;object-fit:cover;transition:transform .4s}
+.issue-card:hover .issue-img-wrap img{transform:scale(1.06)}
+.issue-img-label{
+  position:absolute;top:10px;left:10px;
+  border-radius:6px;padding:3px 10px;font-size:10px;font-weight:800;
+  font-family:var(--mono);backdrop-filter:blur(8px);
+}
+.issue-img-phase{
+  position:absolute;bottom:10px;right:10px;
+  background:rgba(0,0,0,.7);backdrop-filter:blur(8px);
+  border-radius:6px;padding:3px 10px;font-size:11px;color:#fff;font-weight:700;
+}
+.issue-body{padding:16px 18px}
+.issue-type{font-size:11px;color:var(--muted);font-family:var(--mono);font-weight:700;letter-spacing:1px;margin-bottom:5px}
+.issue-name{font-size:15px;font-weight:800;color:#fff;margin-bottom:6px}
+.issue-suburb{font-size:12px;color:var(--muted);margin-bottom:10px}
+.issue-footer{display:flex;align-items:center;justify-content:space-between}
+.issue-status{border-radius:6px;padding:3px 10px;font-size:10px;font-weight:800;font-family:var(--mono)}
+
+/* ── BEFORE / AFTER SHOWCASE (like the video) ── */
+.ba-section{margin-bottom:32px}
+.ba-selector{display:flex;gap:8px;margin-bottom:18px;flex-wrap:wrap}
+.ba-btn{padding:9px 18px;border-radius:10px;border:2px solid var(--border);background:var(--bg2);color:var(--muted);cursor:pointer;font-weight:700;font-size:13px;font-family:var(--body);transition:all .2s}
+.ba-btn.active{border-color:var(--g);color:var(--g);background:rgba(0,237,100,.06)}
+.ba-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.ba-card{border-radius:18px;overflow:hidden;border-width:3px;border-style:solid}
+.ba-card-header{padding:14px 20px;display:flex;align-items:center;gap:12px}
+.ba-card-header .bah-phase{font-weight:900;font-size:14px;letter-spacing:1px}
+.ba-card-header .bah-name{font-size:13px;color:#94a3b8}
+.ba-img{height:300px;overflow:hidden;position:relative}
+.ba-img img{width:100%;height:100%;object-fit:cover;transition:transform .4s}
+.ba-img:hover img{transform:scale(1.04)}
+.ba-img .pending-overlay{
+  position:absolute;inset:0;background:rgba(0,0,0,.75);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;
+}
+.ba-caption{padding:14px 20px;font-size:13px;line-height:1.7}
+
+/* ── TABLE (MongoDB collection view) ── */
+.mongo-table-wrap{background:var(--bg2);border:1px solid var(--border);border-radius:16px;overflow:hidden;margin-bottom:28px}
+.mongo-table-header{padding:14px 20px;background:var(--bg);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.mth-left{display:flex;align-items:center;gap:10px}
+.mth-icon{font-size:20px}
+.mth-label{font-size:11px;color:var(--g);font-weight:800;letter-spacing:2px;font-family:var(--mono)}
+.mth-count{font-size:13px;color:#fff;font-weight:700}
+.filter-row{display:flex;gap:8px;flex-wrap:wrap}
+.filter-btn{padding:5px 12px;border-radius:20px;border:none;cursor:pointer;font-size:11px;font-weight:700;background:var(--bg3);color:var(--muted);transition:all .2s;font-family:var(--body)}
+.filter-btn.active,.filter-btn:hover{background:var(--g);color:#000}
+.mongo-table{width:100%;border-collapse:collapse}
+.mongo-table th{padding:11px 16px;text-align:left;font-size:10px;color:var(--muted);font-weight:700;letter-spacing:2px;border-bottom:1px solid var(--border);background:var(--bg);font-family:var(--mono)}
+.mongo-table td{padding:13px 16px;font-size:13px;border-bottom:1px solid #0f172a;vertical-align:middle}
+.mongo-table tr:hover td{background:#0a1628}
+.mongo-table tr:last-child td{border-bottom:none}
+.td-img{width:52px;height:38px;border-radius:7px;object-fit:cover;border:2px solid var(--border)}
+.td-badge{border-radius:6px;padding:2px 8px;font-size:10px;font-weight:800;font-family:var(--mono)}
+.td-id{font-family:var(--mono);font-size:11px;color:var(--muted)}
+.td-name{font-weight:700;color:#fff}
+.td-sub{font-size:11px;color:var(--muted)}
+
+/* ── CHARTS ── */
+.charts-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:18px;margin-bottom:28px}
+.chart-box{background:var(--bg2);border:1px solid var(--border);border-radius:16px;padding:20px}
+.cb-label{font-size:10px;color:#7fb3d3;font-weight:800;letter-spacing:2px;font-family:var(--mono);margin-bottom:14px;line-height:1.5}
+.chart-wide{grid-column:1/-1}
+
+/* ── WORKER CARDS ── */
+.workers-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin-bottom:28px}
+.worker-card{background:var(--bg2);border:1px solid var(--border);border-radius:14px;padding:18px;text-align:center;transition:all .2s}
+.worker-card:hover{border-color:var(--b);transform:translateY(-3px)}
+.worker-avatar{width:54px;height:54px;border-radius:50%;margin:0 auto 12px;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:900;color:#fff}
+.worker-name{font-size:13px;font-weight:700;color:#fff;margin-bottom:4px}
+.worker-spec{font-size:11px;color:var(--muted);margin-bottom:8px}
+.worker-dept{font-size:10px;font-family:var(--mono);border-radius:6px;padding:2px 8px;display:inline-block}
+
+/* ── LOADING ── */
+.loading{display:flex;align-items:center;justify-content:center;gap:12px;padding:40px;color:var(--muted)}
+.spin{width:24px;height:24px;border:3px solid var(--border);border-top-color:var(--g);border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ── MODAL ── */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:200;display:none;align-items:center;justify-content:center;padding:20px}
+.modal-overlay.open{display:flex;animation:fadeUp .25s ease}
+.modal-box{background:var(--bg2);border:1px solid var(--border);border-radius:20px;width:100%;max-width:700px;max-height:90vh;overflow-y:auto}
+.modal-header{padding:18px 24px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.modal-header h3{font-size:17px;font-weight:800;color:#fff}
+.modal-close{background:var(--bg3);border:none;color:var(--muted);width:32px;height:32px;border-radius:8px;cursor:pointer;font-size:18px;font-weight:700}
+.modal-body{padding:24px}
+.modal-img{width:100%;height:260px;object-fit:cover;border-radius:12px;margin-bottom:16px}
+.modal-field{margin-bottom:12px}
+.mf-label{font-size:10px;color:var(--muted);font-weight:700;letter-spacing:2px;font-family:var(--mono);margin-bottom:4px}
+.mf-val{font-size:14px;font-weight:700;color:#fff}
+.modal-json{background:#020c14;border-radius:10px;padding:14px 16px;font-family:var(--mono);font-size:11px;color:#7fb3d3;line-height:1.8;margin-top:12px;border:1px solid rgba(0,237,100,.1)}
+
+/* ── FOOTER ── */
+footer{border-top:1px solid var(--border);padding:24px 32px;text-align:center;color:var(--muted);font-size:12px;font-family:var(--mono)}
+
+@media(max-width:900px){
+  .stats-row,.issues-grid,.charts-grid,.workers-grid,.guide-steps{grid-template-columns:1fr 1fr}
+  .ba-grid{grid-template-columns:1fr}
+}
+
+/* Portfolio layout */
+:root { --g:#53c994; --bg:#101821; --bg2:#18232f; --bg3:#22303e; --border:#344554; --muted:#a4b2bf; }
+nav { background:var(--bg); border-bottom:1px solid var(--border); }
+.nav-inner { height:auto; min-height:68px; padding:10px 0; }
+.nav-title p { color:var(--muted); letter-spacing:0; font-size:11px; }
+.status-dot { animation:none; background:currentColor; color:var(--muted); }
+.hero { background:#192a32; border:1px solid var(--border); border-radius:12px; padding:28px; }
+.hero::before { display:none; }
+.hero h2 { font-weight:700; font-size:30px; }
+.hero-badge { border-radius:6px; }
+.stat-card,.issue-card,.chart-box,.worker-card,.mongo-table-wrap { border-radius:10px; }
+.stat-card:hover,.issue-card:hover,.worker-card:hover { transform:none; box-shadow:none; }
+.issue-card:hover img { transform:none; }
+.issue-img-wrap { height:150px; }
+.ba-card { border-width:1px; border-radius:10px; }
+.mth-label,.cb-label,.mf-label { letter-spacing:.5px; }
+.modal-json { white-space:pre-wrap; overflow-wrap:anywhere; }
+@media(max-width:600px) { nav { padding:0 14px; } #app { padding:18px 14px; } .nav-status { margin-left:0; } .nav-tabs { flex-wrap:wrap; } .stats-row,.issues-grid,.charts-grid,.workers-grid { grid-template-columns:1fr; } #depts-grid { grid-template-columns:1fr !important; } .hero { padding:20px; } .hero h2 { font-size:24px; } }
+
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-inner">
+    <div class="nav-logo">🍃</div>
+    <div class="nav-title">
+      <h1>Johannesburg Infrastructure</h1>
+      <p>Maintenance monitoring dashboard</p>
+    </div>
+    <div class="nav-status">
+      <div class="status-dot"></div>
+      <div class="status-text" id="conn-status">CONNECTING...</div>
+    </div>
+    <div class="nav-tabs">
+      <button class="nav-tab active" onclick="showPage('dashboard',this)">📊 Dashboard</button>
+      <button class="nav-tab" onclick="showPage('gallery',this)">🖼️ Image Gallery</button>
+      <button class="nav-tab" onclick="showPage('collection',this)">📄 Requests</button>
+      <button class="nav-tab" onclick="showPage('workers',this)">👷 Workers</button>
+    </div>
+  </div>
+</nav>
+
+<div id="app">
+
+<!-- ═══════════════ PAGE 1: DASHBOARD ═══════════════ -->
+<div id="page-dashboard" class="page active">
+  <!-- Hero -->
+  <div class="hero">
+    <h2>Infrastructure maintenance<br><span>Johannesburg</span></h2>
+    <p>Track maintenance requests, review asset conditions and explore service delivery across Johannesburg. Academic prototype; not an official municipal service.</p>
+    <div class="hero-badge">🍃 Node.js · MongoDB Atlas · Maintenance monitoring</div>
+  </div>
+
+  <!-- Stats -->
+  <div class="section-title"><h3>📊 Request summary</h3><div class="st-line"></div><div class="st-badge">STATUS OVERVIEW</div></div>
+  <div class="stats-row" id="stats-row">
+    <div class="loading"><div class="spin"></div> Loading from Atlas...</div>
+  </div>
+
+  <!-- Charts use the same request records as the summary cards. -->
+  <div class="section-title"><h3>📈 Maintenance analytics</h3><div class="st-line"></div></div>
+  <div class="charts-grid">
+    <div class="chart-box"><div class="cb-label">Request status</div><canvas id="chart-status"></canvas></div>
+    <div class="chart-box"><div class="cb-label">Requests by suburb</div><canvas id="chart-suburb"></canvas></div>
+    <div class="chart-box"><div class="cb-label">Asset condition (reported requests)</div><canvas id="chart-cond"></canvas></div>
+  </div>
+  <p id="chart-note" style="color:var(--muted);margin-bottom:20px" hidden>Charts are unavailable. Request records are still shown below.</p>
+
+  <!-- Recent Requests Preview -->
+  <div class="section-title"><h3>🔥 Recent maintenance requests</h3><div class="st-line"></div><div class="st-badge">VIEW DETAILS</div></div>
+  <div class="issues-grid" id="dashboard-cards">
+    <div class="loading"><div class="spin"></div></div>
+  </div>
+</div>
+
+<!-- ═══════════════ PAGE 2: IMAGE GALLERY ═══════════════ -->
+<div id="page-gallery" class="page">
+  <div class="section-title" style="margin-bottom:20px"><h3>🖼️ Before & after images</h3><div class="st-line"></div><div class="st-badge">PHOTOS NOT YET ADDED</div></div>
+
+  <div class="ba-selector" id="ba-selector"></div>
+  <div class="ba-grid" id="ba-grid"></div>
+
+  <br>
+  <!-- All issues as cards -->
+  <div class="section-title"><h3>📸 All Reported Issues</h3><div class="st-line"></div><div class="st-badge">MAINTENANCE REQUESTS</div></div>
+  <div class="issues-grid" id="gallery-cards"></div>
+</div>
+
+<!-- ═══════════════ PAGE 3: COLLECTION VIEW ═══════════════ -->
+<div id="page-collection" class="page">
+  <div class="section-title" style="margin-bottom:18px">
+    <h3>📄 Maintenance requests</h3>
+    <div class="st-line"></div>
+    <div class="st-badge">maintenance_requests</div>
+  </div>
+
+  <div class="mongo-table-wrap">
+    <div class="mongo-table-header">
+      <div class="mth-left">
+        <span class="mth-icon">🍃</span>
+        <div>
+          <div class="mth-label">Johannesburg_Infrastructure_DB.maintenance_requests</div>
+          <div class="mth-count" id="table-count">Loading...</div>
+        </div>
+      </div>
+      <div class="filter-row" id="filter-row">
+        <button class="filter-btn active" onclick="filterTable('All',this)">All</button>
+        <button class="filter-btn" onclick="filterTable('Completed',this)">✅ Completed</button>
+        <button class="filter-btn" onclick="filterTable('Pending',this)">⏳ Pending</button>
+        <button class="filter-btn" onclick="filterTable('Approved',this)">👍 Approved</button>
+        <button class="filter-btn" onclick="filterTable('Declined',this)">❌ Declined</button>
+      </div>
+    </div>
+    <div style="overflow-x:auto">
+      <table class="mongo-table" id="main-table">
+        <thead><tr>
+          <th>PHOTO</th><th>REQUEST TYPE</th><th>SUBURB</th><th>STATUS</th><th>PRIORITY</th><th>ASSET</th><th>DATE LOGGED</th><th>DATE CLOSED</th>
+        </tr></thead>
+        <tbody id="table-body">
+          <tr><td colspan="8" class="loading"><div class="spin"></div> Loading from Atlas...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════ PAGE 4: WORKERS ═══════════════ -->
+<div id="page-workers" class="page">
+  <div class="section-title" style="margin-bottom:20px"><h3>👷 Workers Collection</h3><div class="st-line"></div><div class="st-badge">DEMO DIRECTORY</div></div>
+  <p style="color:var(--muted);margin-bottom:16px">Illustrative worker roles and departments, not a live staff directory.</p>
+  <div class="workers-grid" id="workers-grid">
+    <div class="loading"><div class="spin"></div></div>
+  </div>
+
+  <div class="section-title" style="margin-bottom:18px"><h3>🏢 Departments Collection</h3><div class="st-line"></div><div class="st-badge">DEMO DIRECTORY</div></div>
+  <div class="issues-grid" id="depts-grid" style="grid-template-columns:repeat(3,1fr)"></div>
+</div>
+
+</div><!-- end #app -->
+
+<footer>
+  🍃 Johannesburg Infrastructure · DSS370S group project · Cape Peninsula University of Technology · Academic prototype
+</footer>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modal" onclick="closeModal()">
+  <div class="modal-box" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <h3 id="modal-title">Document Details</h3>
+      <button class="modal-close" onclick="closeModal()">×</button>
+    </div>
+    <div class="modal-body" id="modal-body"></div>
+  </div>
+</div>
+
+<script>
+// STATIC DATA (mirrors what Atlas returns via API)
+// When running with Node.js server, this fetches from /api/
+// When viewing standalone HTML, uses this static data
+
+
+const IMAGE_MAP = {
+  "Repair Street Light": {
+    before: "images/1.broken_streetlight.jpeg",
+    after: "images/2.fixed_streetlight.jpeg"
+  },
+  "Street Light Replacement": {
+    before: "images/1.broken_streetlight.jpeg",
+    after: "images/2.fixed_streetlight.jpeg"
+  },
+  "Street Light Issue": {
+    before: "images/1.broken_streetlight.jpeg",
+    after: "images/2.fixed_streetlight.jpeg"
+  },
+  "Fix Traffic Light": {
+    before: "images/3.faulty_trafficlight.jpeg",
+    after: "images/4.repaired_trafficlight.jpeg"
+  },
+  "Traffic Light Repair": {
+    before: "images/3.faulty_trafficlight.jpeg",
+    after: "images/4.repaired_trafficlight.jpeg"
+  },
+  "Repair Traffic Signal": {
+    before: "images/3.faulty_trafficlight.jpeg",
+    after: "images/4.repaired_trafficlight.jpeg"
+  },
+  "Water Pipe Leak": {
+    before: "images/5. leak_pipes.jpeg",
+    after: "images/6. repaired_pipe.jpeg"
+  },
+  "Repair Water Pipe": {
+    before: "images/5. leak_pipes.jpeg",
+    after: "images/6. repaired_pipe.jpeg"
+  },
+  "Drainage Blockage": {
+    before: "images/7. blocked_drainage.jpeg",
+    after: "images/8. fixed_drainage.jpeg"
+  },
+  "Drainage Cleaning": {
+    before: "images/7. blocked_drainage.jpeg",
+    after: "images/8. fixed_drainage.jpeg"
+  },
+  "Drainage Repair": {
+    before: "images/7. blocked_drainage.jpeg",
+    after: "images/8. fixed_drainage.jpeg"
+  },
+  "Road Sign Repair": {
+    before: "images/9.broken_roadsign.jpeg",
+    after: "images/10. fixed_roadsign.jpeg"
+  },
+  "Traffic Sign Installation": {
+    before: "images/9.broken_roadsign.jpeg",
+    after: "images/10. fixed_roadsign.jpeg"
+  },
+  "Electric Pole Maintenance": {
+    before: "images/11. faulty_electricpole.jpeg",
+    after: "images/12. repaired_electricpole.jpeg"
+  },
+  "Water Meter Fault": {
+    before: "images/13. faulty_watermeter.jpeg",
+    after: "images/14. repaired_watermeter.jpeg"
+  },
+  "Road Surface Fix": {
+    before: "images/15. road_faulty.jpeg",
+    after: "images/16. road fix.jpeg"
+  },
+  "Fix Road Surface": {
+    before: "images/15. road_faulty.jpeg",
+    after: "images/16. road fix.jpeg"
+  },
+  "Fix Road Pothole": {
+    before: "images/15. road_faulty.jpeg",
+    after: "images/16. road fix.jpeg"
+  }
+};
+
+const NO_PHOTO = "images/no-photo.svg";
+
+
+const STATUS_CFG = {
+  Completed: {color:"#00ED64",bg:"#022b14"},
+  Pending:   {color:"#FFA500",bg:"#2b1a00"},
+  Approved:  {color:"#0077C8",bg:"#001d3d"},
+  Declined:  {color:"#E74C3C",bg:"#2b0a08"},
+  "In Progress":{color:"#a855f7",bg:"#1a0b2b"},
+};
+const DEPT_COLORS = ["#00ED64","#0077C8","#FFA500","#E74C3C","#a855f7"];
+const TYPE_ICONS = {
+  "Street Light":"💡","Traffic Light":"🚦","Water Pipe":"💧","Drainage":"🚰",
+  "Road":"🛣️","Electric":"⚡","Water Meter":"🔧","Road Sign":"🪧"
+};
+
+const STATIC_REQUESTS = [
+  {request_type:"Repair Street Light",status:"Completed",location:{suburb:"Soweto",ward:"Ward 11"},asset:{type:"Street Light",condition:"Good",risk:"Low Risk"},date_logged:"2025-09-05",date_closed:"2026-01-07",description:"Street light not working",request_label:"Closed"},
+  {request_type:"Fix Traffic Light",status:"Pending",location:{suburb:"Sandton",ward:"Ward 103"},asset:{type:"Traffic Light",condition:"Fair",risk:"Medium Risk"},date_logged:"2025-01-06",date_closed:null,description:"Traffic light flickering",request_label:"Still Open"},
+  {request_type:"Water Pipe Leak",status:"Completed",location:{suburb:"Randburg",ward:"Ward 104"},asset:{type:"Water Pipe",condition:"Good",risk:"Low Risk"},date_logged:"2025-12-26",date_closed:"2026-01-09",description:"Burst water pipe reported",request_label:"Closed"},
+  {request_type:"Drainage Blockage",status:"Approved",location:{suburb:"Roodepoort",ward:"Ward 70"},asset:{type:"Drainage System",condition:"Poor",risk:"High Risk"},date_logged:"2025-02-08",date_closed:"2025-09-29",description:"Blocked drainage system",request_label:"In Progress"},
+  {request_type:"Road Sign Repair",status:"Completed",location:{suburb:"Alexandra",ward:"Ward 105"},asset:{type:"Road Sign",condition:"Good",risk:"Low Risk"},date_logged:"2026-01-09",date_closed:"2026-01-10",description:"Damaged road sign",request_label:"Closed"},
+  {request_type:"Electric Pole Maintenance",status:"Pending",location:{suburb:"Midrand",ward:"Ward 132"},asset:{type:"Electric Pole",condition:"Fair",risk:"Medium Risk"},date_logged:"2025-09-10",date_closed:null,description:"Loose electric pole wiring",request_label:"Still Open"},
+  {request_type:"Street Light Replacement",status:"Completed",location:{suburb:"Braamfontein",ward:"Ward 60"},asset:{type:"Street Light",condition:"Good",risk:"Low Risk"},date_logged:"2026-01-11",date_closed:"2026-01-12",description:"Broken street light replaced",request_label:"Closed"},
+  {request_type:"Water Meter Fault",status:"Declined",location:{suburb:"Rosebank",ward:"Ward 86"},asset:{type:"Water Meter",condition:"Poor",risk:"High Risk"},date_logged:"2025-11-12",date_closed:null,description:"Faulty water meter reported",request_label:"Rejected"},
+  {request_type:"Traffic Light Repair",status:"Completed",location:{suburb:"Melville",ward:"Ward 87"},asset:{type:"Traffic Light",condition:"Good",risk:"Low Risk"},date_logged:"2026-01-13",date_closed:"2026-01-14",description:"Traffic light fixed",request_label:"Closed"},
+  {request_type:"Road Surface Fix",status:"Approved",location:{suburb:"Orange Grove",ward:"Ward 73"},asset:{type:"Road Surface",condition:"Fair",risk:"Medium Risk"},date_logged:"2026-01-14",date_closed:null,description:"Potholes on road surface",request_label:"In Progress"},
+  {request_type:"Drainage Cleaning",status:"Completed",location:{suburb:"Parktown",ward:"Ward 74"},asset:{type:"Drainage Pipe",condition:"Good",risk:"Low Risk"},date_logged:"2026-01-15",date_closed:"2026-01-16",description:"Blocked drainage cleaned",request_label:"Closed"},
+  {request_type:"Electric Cable Repair",status:"Pending",location:{suburb:"Hillbrow",ward:"Ward 66"},asset:{type:"Electric Cable",condition:"Poor",risk:"High Risk"},date_logged:"2026-01-16",date_closed:null,description:"Exposed electrical cables",request_label:"Still Open"},
+  {request_type:"Street Light Issue",status:"Completed",location:{suburb:"Yeoville",ward:"Ward 67"},asset:{type:"Street Light",condition:"Good",risk:"Low Risk"},date_logged:"2026-01-17",date_closed:"2026-01-18",description:"Flickering street light fixed",request_label:"Closed"},
+  {request_type:"Water Valve Replacement",status:"Approved",location:{suburb:"Ferndale",ward:"Ward 88"},asset:{type:"Water Valve",condition:"Fair",risk:"Medium Risk"},date_logged:"2025-05-18",date_closed:"2026-01-12",description:"Broken water valve",request_label:"In Progress"},
+  {request_type:"Traffic Sign Installation",status:"Completed",location:{suburb:"Fourways",ward:"Ward 96"},asset:{type:"Traffic Sign",condition:"Good",risk:"Low Risk"},date_logged:"2026-01-19",date_closed:"2026-01-20",description:"New traffic sign installed",request_label:"Closed"},
+];
+
+const STATIC_WORKERS = [
+  {full_name:"Worker 01",specialization:"Pipe Technician",department:"Water Services Department"},
+  {full_name:"Worker 02",specialization:"Plumber",department:"Water Services Department"},
+  {full_name:"Worker 03",specialization:"Drainage Specialist",department:"Drainage Department"},
+  {full_name:"Worker 04",specialization:"Drainage Technician",department:"Drainage Department"},
+  {full_name:"Worker 05",specialization:"Road Engineer",department:"Roads and Transport"},
+  {full_name:"Worker 06",specialization:"Transport Planner",department:"Roads and Transport"},
+  {full_name:"Worker 07",specialization:"Electrical Engineer",department:"Electricity & Lighting"},
+  {full_name:"Worker 08",specialization:"Street Lighting Tech",department:"Electricity & Lighting"},
+  {full_name:"Worker 09",specialization:"Fault Inspector",department:"Fault Reporting"},
+  {full_name:"Worker 10",specialization:"Service Technician",department:"Fault Reporting"},
+  {full_name:"Worker 11",specialization:"Water Technician",department:"Water Services Department"},
+  {full_name:"Worker 12",specialization:"Drain Cleaner",department:"Drainage Department"},
+  {full_name:"Worker 13",specialization:"Road Maintenance",department:"Roads and Transport"},
+  {full_name:"Worker 14",specialization:"Electrician",department:"Electricity & Lighting"},
+  {full_name:"Worker 15",specialization:"Sewer Maintenance",department:"Drainage Department"},
+];
+
+const STATIC_DEPTS = [
+  {department_name:"Water Services Department"},
+  {department_name:"Drainage Department"},
+  {department_name:"Roads and Transport"},
+  {department_name:"Electricity & Lighting"},
+  {department_name:"Fault Reporting"},
+];
+
+// ── try to fetch from local server, fallback to static ──
+async function fetchData(endpoint) {
+  try {
+    const res = await fetch(endpoint, {signal: AbortSignal.timeout(8000)});
+    if (res.ok) {
+      const records = await res.json();
+      if (Array.isArray(records) && records.every(r => r && typeof r.request_type === 'string')) {
+        document.getElementById('conn-status').textContent = '🍃 API CONNECTED';
+        return records;
+      }
+    }
+  } catch(e) {}
+  document.getElementById('conn-status').textContent='📁 DEMO DATA';
+  return null;
+}
+
+function escapeHtml(value) {
+  return String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+let allRequests = STATIC_REQUESTS.slice();
+let chartInited = false;
+
+// PAGE SWITCHING
+function showPage(id, btn) {
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(b=>b.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  if(btn) btn.classList.add('active');
+  if(id==='gallery') renderGallery();
+  if(id==='workers') renderWorkers();
+  if(id==='collection') renderTable('All');
+}
+
+// DASHBOARD
+async function initDashboard() {
+  const data = await fetchData('/api/requests');
+  if (data !== null) allRequests = data;
+  allRequests.sort((a,b) => String(b.date_logged || "").localeCompare(String(a.date_logged || "")));
+  renderStats();
+  renderDashboardCards();
+  renderCharts();
+}
+
+function renderStats() {
+  const total     = allRequests.length;
+  const completed = allRequests.filter(r=>r.status==='Completed').length;
+  const pending   = allRequests.filter(r=>r.status==='Pending').length;
+  const approved  = allRequests.filter(r=>r.status==='Approved').length;
+  const declined  = allRequests.filter(r=>r.status==='Declined').length;
+
+  document.getElementById('stats-row').innerHTML = [
+    {label:"TOTAL REQUESTS",value:total,     color:"#0077C8",icon:"📋"},
+    {label:"COMPLETED",     value:completed, color:"#00ED64",icon:"✅"},
+    {label:"PENDING",       value:pending,   color:"#FFA500",icon:"⏳"},
+    {label:"APPROVED",      value:approved,  color:"#a855f7",icon:"👍"},
+    {label:"DECLINED",      value:declined,  color:"#E74C3C",icon:"❌"},
+  ].map(s=>`
+    <div class="stat-card" style="border-color:${s.color}33;background:${s.color}11">
+      <div style="font-size:9px;color:var(--muted);font-weight:700;letter-spacing:2px;font-family:var(--mono);margin-bottom:8px">${s.label}</div>
+      <div style="display:flex;align-items:center;gap:10px">
+        <span style="font-size:26px">${s.icon}</span>
+        <span style="font-size:42px;font-weight:900;color:${s.color};line-height:1">${s.value}</span>
+      </div>
+    </div>`).join('');
+}
+
+function makeIssueCard(r, idx) {
+  if (!r) return;
+  const imgs = IMAGE_MAP[r.request_type] || {before:NO_PHOTO,after:NO_PHOTO};
+  const sc   = STATUS_CFG[r.status]||{color:"#94a3b8",bg:"#1e293b"};
+  const imgSrc = (r.status==='Completed'&&imgs.after) ? imgs.after : imgs.before;
+  return `
+  <div class="issue-card" onclick="openModal(${idx})">
+    <div class="issue-img-wrap">
+      <img src="${imgSrc}" alt="${escapeHtml(r.request_type)}" loading="lazy" onerror="this.onerror=null;this.src='images/no-photo.svg'"/>
+      <div class="issue-img-label" style="background:${sc.bg};color:${sc.color}">${escapeHtml(r.status)}</div>
+      <div class="issue-img-phase">${r.status==='Completed'?'✅ COMPLETED':'⚠️ OPEN / OTHER'}</div>
+    </div>
+    <div class="issue-body">
+      <div class="issue-type">${escapeHtml(r.asset?.type||'Asset')}</div>
+      <div class="issue-name">${escapeHtml(r.request_type)}</div>
+      <div class="issue-suburb">📍 ${escapeHtml(r.location?.suburb||'')} · ${escapeHtml(r.location?.ward||'')}</div>
+      <div class="issue-footer">
+        <span class="issue-status td-badge" style="background:${sc.bg};color:${sc.color}">${escapeHtml(r.status)}</span>
+        <span style="font-size:11px;color:var(--muted);font-family:var(--mono)">${escapeHtml(r.date_logged||'')}</span>
+      </div>
+    </div>
+  </div>`;
+}
+
+function renderDashboardCards() {
+  document.getElementById('dashboard-cards').innerHTML = allRequests.slice(0,8).map((r,i)=>makeIssueCard(r,i)).join('');
+}
+
+function renderCharts() {
+  if(chartInited) return;
+  if (typeof Chart === "undefined") { document.getElementById("chart-note").hidden = false; return; }
+  chartInited = true;
+
+  const opt = { color:'transparent', plugins:{legend:{labels:{color:'#94a3b8',font:{size:11,family:"'Space Mono',monospace"}}}}, scales:{x:{ticks:{color:'#94a3b8'},grid:{color:'#1e2d42'}},y:{ticks:{color:'#94a3b8'},grid:{color:'#1e2d42'}}} };
+
+  const statusC = allRequests.reduce((a,r)=>{a[r.status]=(a[r.status]||0)+1;return a;},{});
+  new Chart(document.getElementById('chart-status'),{type:'doughnut',data:{
+    labels:Object.keys(statusC),
+    datasets:[{data:Object.values(statusC),backgroundColor:['#00ED64','#FFA500','#0077C8','#E74C3C','#a855f7'],borderWidth:0,hoverOffset:8}]
+  },options:{...opt,cutout:'55%',scales:{}}});
+
+  const subC = allRequests.reduce((a,r)=>{const s=r.location?.suburb||'?';a[s]=(a[s]||0)+1;return a;},{});
+  const subs = Object.entries(subC).sort((a,b)=>b[1]-a[1]).slice(0,8);
+  new Chart(document.getElementById('chart-suburb'),{type:'bar',data:{
+    labels:subs.map(s=>s[0]),
+    datasets:[{data:subs.map(s=>s[1]),backgroundColor:'#0077C8',borderRadius:5,borderWidth:0}]
+  },options:{...opt,indexAxis:'y',plugins:{...opt.plugins,legend:{display:false}}}});
+
+  const condMap = {'Good':'#00ED64','Fair':'#FFA500','Poor':'#E74C3C'};
+  const condC = {Good:0,Fair:0,Poor:0};
+  allRequests.forEach(r=>{ const c=r.asset?.condition; if(c&&condC[c]!==undefined) condC[c]++; });
+  new Chart(document.getElementById('chart-cond'),{type:'bar',data:{
+    labels:Object.keys(condC),
+    datasets:[{data:Object.values(condC),backgroundColor:Object.keys(condC).map(k=>condMap[k]),borderRadius:5,borderWidth:0}]
+  },options:{...opt,plugins:{...opt.plugins,legend:{display:false}}}});
+}
+
+// GALLERY (Before & After showcase)
+let activeBaIdx = 0;
+function renderGallery() {
+  const selector = document.getElementById('ba-selector');
+  const unique = [...new Set(allRequests.map(r=>r.request_type))];
+  selector.innerHTML = unique.map((t,i)=>`
+    <button class="ba-btn ${i===activeBaIdx?'active':''}" onclick="setBa(${i},this)">${escapeHtml(t)}</button>`).join('');
+
+  activeBaIdx = Math.min(activeBaIdx, Math.max(0, unique.length-1));
+  if (!unique.length) { document.getElementById('ba-grid').textContent = 'No maintenance requests available.'; document.getElementById('gallery-cards').innerHTML = ''; return; }
+  renderBA(unique[activeBaIdx]);
+
+  document.getElementById('gallery-cards').innerHTML = allRequests.map((r,i)=>makeIssueCard(r,i)).join('');
+}
+function setBa(i, btn) {
+  activeBaIdx=i;
+  document.querySelectorAll('.ba-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  const unique=[...new Set(allRequests.map(r=>r.request_type))];
+  renderBA(unique[i]);
+}
+function renderBA(type) {
+  const r    = allRequests.find(req=>req.request_type===type)||allRequests[0];
+  if (!r) return;
+  const imgs = IMAGE_MAP[r.request_type] || {before:NO_PHOTO,after:NO_PHOTO};
+  const sc   = STATUS_CFG[r.status]||{color:'#94a3b8',bg:'#1e293b'};
+  document.getElementById('ba-grid').innerHTML = ['before','after'].map(phase=>{
+    const isBefore = phase==='before';
+    const borderC  = isBefore?'#E74C3C':'#00ED64';
+    const headerBg = isBefore?'#2c0a0a':'#0a2c14';
+    const imgSrc   = isBefore ? imgs.before : imgs.after;
+    const isPending= !isBefore && r.status!=='Completed';
+    return `
+    <div class="ba-card" style="border-color:${borderC}">
+      <div class="ba-card-header" style="background:${headerBg}">
+        <span style="font-size:28px">${isBefore?'⚠️':'✅'}</span>
+        <div>
+          <div class="bah-phase" style="color:${borderC}">${isBefore?'BEFORE REPAIR':'AFTER REPAIR'}</div>
+          <div class="bah-name">${escapeHtml(r.request_type)} · ${escapeHtml(r.location?.suburb)}</div>
+        </div>
+        <span class="td-badge" style="margin-left:auto;background:${sc.bg};color:${sc.color}">${escapeHtml(r.status)}</span>
+      </div>
+      <div class="ba-img">
+        <img src="${imgSrc}" alt="${phase}" onerror="this.onerror=null;this.src='images/no-photo.svg'"/>
+        ${isPending?`<div class="pending-overlay"><span style="font-size:52px">⏳</span><span style="color:#f39c12;font-weight:900;font-size:16px">NO COMPLETION PHOTO</span><span style="color:#94a3b8;font-size:13px">Request not marked completed</span></div>`:''}
+      </div>
+      <div class="ba-caption" style="background:${headerBg};color:#cbd5e1">
+        ${isBefore ? escapeHtml(r.description) : (r.status==='Completed'?'✅ Request marked completed.':'⏳ Request not marked completed.')}
+        ${!isBefore?`<br><br><span style="font-family:var(--mono);font-size:10px;color:var(--muted)">📅 Date closed: ${escapeHtml(r.date_closed||'Pending')}</span>`:''}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// COLLECTION TABLE
+function renderTable(filter) {
+  const data = filter==='All' ? allRequests : allRequests.filter(r=>r.status===filter);
+  document.getElementById('table-count').textContent = `${data.length} Documents`;
+  document.getElementById('table-body').innerHTML = data.map((r,i)=>{
+    const sc  = STATUS_CFG[r.status]||{color:'#94a3b8',bg:'#1e293b'};
+    const imgs= IMAGE_MAP[r.request_type] || {before:NO_PHOTO,after:NO_PHOTO};
+    const condC = r.asset?.condition==='Good'?'#00ED64':r.asset?.condition==='Fair'?'#FFA500':'#E74C3C';
+    return `<tr onclick="openModal(allRequests.indexOf(r))" style="cursor:pointer">
+      <td><img class="td-img" src="${imgs.before}" alt="" onerror="this.onerror=null;this.src='images/no-photo.svg'"/></td>
+      <td><div class="td-name">${escapeHtml(r.request_type)}</div><div class="td-sub">${escapeHtml(r.description?.substring(0,40)||'')}...</div></td>
+      <td><div class="td-name">${escapeHtml(r.location?.suburb||'')}</div><div class="td-sub">${escapeHtml(r.location?.ward||'')}</div></td>
+      <td><span class="td-badge" style="background:${sc.bg};color:${sc.color}">${escapeHtml(r.status)}</span></td>
+      <td><span style="color:${r.asset?.risk==='High Risk'?'#E74C3C':r.asset?.risk==='Medium Risk'?'#FFA500':'#00ED64'};font-weight:700;font-size:12px">${escapeHtml(r.asset?.risk||'')}</span></td>
+      <td><div class="td-name">${escapeHtml(r.asset?.type||'')}</div><div class="td-sub" style="color:${condC}">${escapeHtml(r.asset?.condition||'')}</div></td>
+      <td style="font-family:var(--mono);font-size:12px;color:var(--muted)">${escapeHtml(r.date_logged||'')}</td>
+      <td style="font-family:var(--mono);font-size:12px;color:var(--muted)">${escapeHtml(r.date_closed||'—')}</td>
+    </tr>`;
+  }).join('');
+}
+function filterTable(f, btn) {
+  document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  renderTable(f);
+}
+
+// WORKERS
+function renderWorkers() {
+  const emojis = ['👷','🔧','🔌','💡','🛣️','🚰','⚡','🔦','🔍','🛠️','💦','🧹','🚧','🔋','🪣'];
+  const deptColors = ['#00ED64','#FFA500','#0077C8','#E74C3C','#a855f7'];
+  const deptMap = {"Water Services Department":0,"Drainage Department":1,"Roads and Transport":2,"Electricity & Lighting":3,"Fault Reporting":4,"Electricity and Street Lighting":3,"Roads and Transport Department":2};
+  document.getElementById('workers-grid').innerHTML = STATIC_WORKERS.map((w,i)=>{
+    const ci = deptColors[deptMap[w.department]||0];
+    return `
+    <div class="worker-card">
+      <div class="worker-avatar" style="background:${ci}22;border:2px solid ${ci}">${emojis[i]}</div>
+      <div class="worker-name">${w.full_name}</div>
+      <div class="worker-spec">${w.specialization}</div>
+      <div class="worker-dept" style="background:${ci}22;color:${ci}">${w.department.replace(' Department','').substring(0,20)}</div>
+    </div>`;
+  }).join('');
+
+  document.getElementById('depts-grid').innerHTML = STATIC_DEPTS.map((d,i)=>`
+    <div style="background:var(--bg2);border:1px solid ${deptColors[i]}33;border-top:3px solid ${deptColors[i]};border-radius:16px;padding:20px">
+      <div style="font-size:10px;color:${deptColors[i]};font-weight:800;letter-spacing:2px;font-family:var(--mono);margin-bottom:8px">DEPARTMENT</div>
+      <div style="font-size:15px;font-weight:800;color:#fff;margin-bottom:10px">${d.department_name}</div>
+    </div>`).join('');
+}
+
+// MODAL
+function openModal(idx) {
+  const r    = allRequests[idx];
+  if(!r) return;
+  if (!r) return;
+  const imgs = IMAGE_MAP[r.request_type] || {before:NO_PHOTO,after:NO_PHOTO};
+  const sc   = STATUS_CFG[r.status]||{color:'#94a3b8',bg:'#1e293b'};
+  const imgSrc = r.status==='Completed'&&imgs.after ? imgs.after : imgs.before;
+  document.getElementById('modal-title').textContent = r.request_type;
+  document.getElementById('modal-body').innerHTML = `
+    <img class="modal-img" src="${imgSrc}" onerror="this.onerror=null;this.src='images/no-photo.svg'"/>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px">
+      ${[['Status',`<span class="td-badge" style="background:${sc.bg};color:${sc.color}">${escapeHtml(r.status)}</span>`],['Suburb',escapeHtml(r.location?.suburb)],['Ward',escapeHtml(r.location?.ward)],['Asset Type',escapeHtml(r.asset?.type)],['Condition',escapeHtml(r.asset?.condition)],['Risk',escapeHtml(r.asset?.risk)],['Date Logged',escapeHtml(r.date_logged)],['Date Closed',escapeHtml(r.date_closed||'Pending')]].map(([l,v])=>`
+        <div class="modal-field">
+          <div class="mf-label">${l.toUpperCase()}</div>
+          <div class="mf-val">${v}</div>
+        </div>`).join('')}
+    </div>
+    <div class="modal-field">
+      <div class="mf-label">DESCRIPTION</div>
+      <div class="mf-val" style="font-size:13px;color:#94a3b8;font-weight:400">${escapeHtml(r.description)}</div>
+    </div>
+    <div class="mf-label" style="margin-top:14px;margin-bottom:6px">🍃 AS PHOTOS NOT YET ADDED</div>
+    <div class="modal-json">${escapeHtml(JSON.stringify(r,null,2))}</div>`;
+  document.getElementById('modal').classList.add('open');
+}
+function closeModal() { document.getElementById('modal').classList.remove('open'); }
+
+// INIT
+window.onload = () => {
+  initDashboard();
+};
+</script>
+</body>
+</html>
